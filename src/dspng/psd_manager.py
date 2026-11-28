@@ -14,8 +14,45 @@ from pathlib import Path
 from typing import Optional
 
 from psd_tools import PSDImage
+from psd_tools.constants import SectionDivider, Tag
 
 from .models import LayerGroup, LayerNode, PsdDocument, TreeItem
+
+
+def group_open_folder(psd_group) -> bool:
+    """Return True if a PSD group is expanded in Photoshop.
+
+    ``psd-tools`` raises ``ValueError`` from ``Group.open_folder`` when the
+    group's closing record has no plain ``SECTION_DIVIDER_SETTING``.  Some PSD
+    writers store the divider only in ``NESTED_SECTION_DIVIDER_SETTING``.
+    psd-tools still detects those as groups when it builds the tree, so the
+    divider must be read from that tag.  When neither tag exists, treat the
+    group as expanded.
+    """
+    try:
+        return bool(psd_group.open_folder)
+    except ValueError:
+        pass
+
+    blocks = psd_group.tagged_blocks
+    setting = blocks.get_data(Tag.NESTED_SECTION_DIVIDER_SETTING) if blocks else None
+    if setting is None:
+        return True
+    return setting.kind == SectionDivider.OPEN_FOLDER
+
+
+def set_group_open_folder(psd_group, value: bool) -> None:
+    """Write the expanded state to a PSD group, when the file supports it.
+
+    The ``Group.open_folder`` setter raises ``ValueError`` for groups without a
+    plain ``SECTION_DIVIDER_SETTING``.  Rewriting the nested tag would change
+    how other editors read the file, so those groups keep their stored state.
+    TODO: create the missing plain tag so the state also saves back.
+    """
+    try:
+        psd_group.open_folder = value
+    except ValueError:
+        return
 
 
 def _extract_layer(psd_layer) -> Optional[LayerNode]:
@@ -65,7 +102,7 @@ def _extract_group(psd_group) -> LayerGroup:
         visible=psd_group.visible if psd_group.visible is not None else True,
         opacity=(psd_group.opacity or 255) / 255.0,
         original_index=0,
-        open_folder=getattr(psd_group, "open_folder", True),
+        open_folder=group_open_folder(psd_group),
         _psd_ref=psd_group,
     )
 

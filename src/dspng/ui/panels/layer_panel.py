@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...models import LayerGroup, LayerNode, PsdDocument, TreeItem
+from ...psd_manager import set_group_open_folder
 from ...renderer import (
     generate_group_thumbnail,
     generate_layer_thumbnail,
@@ -768,8 +769,8 @@ class LayerPanel(QWidget):
                 obj = getattr(item, "_psd_ref", None)
                 if obj is not None:
                     obj.visible = item.visible
-                    if isinstance(item, LayerGroup) and hasattr(obj, "open_folder"):
-                        obj.open_folder = item.open_folder
+                    if isinstance(item, LayerGroup):
+                        set_group_open_folder(obj, item.open_folder)
                     if (
                         hasattr(obj, "_parent")
                         and obj._parent is not None
@@ -841,7 +842,7 @@ class LayerPanel(QWidget):
         ):
             wrapper.item.open_folder = True
             if hasattr(wrapper.item, "_psd_ref") and wrapper.item._psd_ref is not None:
-                wrapper.item._psd_ref.open_folder = True
+                set_group_open_folder(wrapper.item._psd_ref, True)
 
     def _on_item_collapsed(self, index: QModelIndex):
         """Sync model open_folder when user collapses a group."""
@@ -853,7 +854,7 @@ class LayerPanel(QWidget):
         ):
             wrapper.item.open_folder = False
             if hasattr(wrapper.item, "_psd_ref") and wrapper.item._psd_ref is not None:
-                wrapper.item._psd_ref.open_folder = False
+                set_group_open_folder(wrapper.item._psd_ref, False)
 
     def _expand_all(self):
         self._tree.expandAll()
