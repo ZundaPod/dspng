@@ -1,12 +1,25 @@
 # Changelog
 
 All notable changes to this project will be documented in this file.
+## [1.2.1] — 2026-11-28
+
+### Bug Fixes
+
+- **psd:** Load groups that store only a nested divider
+
+### Miscellaneous
+
+- Refresh uv.lock
 ## [1.2.0] — 2026-07-01
 
 ### Features
 
 - **ui:** Add temp dir quick access row (#20)
 - Add flip buttons for render canvas and localize dialog buttons (#21)
+
+### Release
+
+- Bump to 1.2.0
 ## [1.1.0] — 2026-06-17
 
 ### Features
